@@ -365,16 +365,18 @@ namespace bt::ui {
         dark = system_uses_dark_theme();
         const bool frame_changed = apply_style();
         compute_layout();
+        place_controls();
+        // fill the fields once they have their final size, so they lay out the text only once
         set_text(url_edit, cp.url);
-
         ::SendMessageW(rule_kind, CB_SETCURSEL, kind_host, 0);
         fill_rule_value();
-
-        place_controls();
         render();
         // The window never hides; it waits off-screen and cloaked. Showing a hidden window costs
         // 20-40 ms in the window manager, moving and uncloaking a visible one costs under 1 ms.
         move_window(SWP_NOACTIVATE | SWP_SHOWWINDOW | (frame_changed ? SWP_FRAMECHANGED : 0));
+        // Paint the window and its controls while still cloaked. Uncloaking first would show the
+        // previous picker's last frame (old link, old width) until the first WM_PAINT.
+        ::RedrawWindow(wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
         set_cloaked(false);
         bool got_foreground = ::SetForegroundWindow(wnd);
         if(!got_foreground) {
