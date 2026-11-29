@@ -891,7 +891,6 @@ namespace bt::ui::config_window {
             RECT a = b.row("Based on Browser Tamer by Ivan G (aloneguid)",
                 "Apache 2.0 licence. Thank you, Ivan.");
             int ar = a.right;
-            push_button(ar, a.top, a.bottom, "Donate", [] { shell_open(APP_DONATE_URL); });
             push_button(ar, a.top, a.bottom, "Browser Tamer", [] { shell_open(APP_UPSTREAM_URL); });
             RECT d = b.row("Documentation", "The Browser Tamer manual: rules, scripting, command line");
             int dr = d.right;
