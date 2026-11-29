@@ -46,10 +46,10 @@ Browser Torero is a fork of [Browser Tamer](https://www.aloneguid.uk/projects/bt
 same Apache 2.0 licence. The routing, the rules, the browser discovery and the link cleanup are his work,
 and his manual remains the best guide to rules and scripting.
 
-Ivan has since withdrawn Browser Tamer from GitHub; he does not want AI tools used on his work. Browser
-Torero is written with one: Christopher Özbek develops it together with an AI coding assistant (Claude).
-That makes it a separate project. Please bring its problems [here](https://github.com/coezbek/browsertorero/issues),
-never to Ivan.
+Ivan has since withdrawn Browser Tamer from GitHub; he does not want AI tools used on his work. This fork
+was started when Ivan did not want to even look at a fix for Ctrl+Clicks that sometimes opened a link only
+in the background, in particular on Windows 11. Since then the UI has been substantially revamped and the
+project has moved to plain Win32.
 
 What the fork changed:
 
