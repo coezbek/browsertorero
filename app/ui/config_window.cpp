@@ -591,9 +591,11 @@ namespace bt::ui::config_window {
             if(p.is_hidden) desc += " · hidden in picker";
 
             const int icon_px = S(32);
-            if(managed) w.sections.push_back({format("profile:{}:{}", &br - g_state.browsers.data(), pi), p.name, 1, b.y,
+            const string title = br.get_best_display_name(p);
+            if(!p.account.empty()) desc += " · " + p.account;
+            if(managed) w.sections.push_back({format("profile:{}:{}", &br - g_state.browsers.data(), pi), title, 1, b.y,
                 static_cast<int>(&br - g_state.browsers.data()), pi});
-            RECT c = b.row(managed ? p.name : "Launch", desc, icon_px,
+            RECT c = b.row(managed ? title : "Launch", desc, icon_px,
                 icons::profile_bitmap(br, p, icon_px, icon_overlay_mode::profile_only), nullptr, true);
             int right = c.right;
             if(managed) {
@@ -628,6 +630,10 @@ namespace bt::ui::config_window {
             b.indent = S(44);
             if(!br.is_internal()) {
                 if(managed) {
+                    // the browser's own name for the profile stays the key for rules and rediscovery;
+                    // it shows as the hint while no display name is set
+                    HWND label = field(b.wide_row("Display name"), p.user_label);
+                    ::SendMessageW(label, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(wide(p.name).c_str()));
                     field(b.wide_row("Arguments"), p.launch_arg, true);
                     field(b.wide_row("Extra arguments"), p.user_arg);
                 } else {
@@ -669,7 +675,7 @@ namespace bt::ui::config_window {
         void build_browsers(builder& b) {
             b.section("browsers", "Browsers");
             b.begin_card();
-            RECT c = b.row("Show hidden browsers and profiles", "Hidden ones never appear in the picker");
+            RECT c = b.row("Show hidden browsers and profiles", "Hidden ones appear only under the picker's More button");
             int right = c.right;
             toggle({right - S(96), c.top, right, c.bottom}, g_state.show_hidden_browsers, [] {
                 changed();

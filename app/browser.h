@@ -154,6 +154,12 @@ namespace bt {
         std::string account;
 
         /**
+         * @brief Display name the user gave the profile; shown instead of the discovered name when set.
+         * Rules and rediscovery keep using the discovered name.
+         */
+        std::string user_label;
+
+        /**
          * @brief user-defined argument, added after launch_arg. Only separate from launch_arg to be able to store independently in the config file.
         */
         std::string user_arg;

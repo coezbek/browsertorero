@@ -739,16 +739,16 @@ namespace bt::ui {
                 switch(ps.label_display) {
                     case label_display_mode::browser_and_profile:
                         line1 = c.b().name;
-                        line2 = c.p().name;
+                        line2 = c.b().get_best_display_name(c.p());
                         break;
                     case label_display_mode::browser:
                         line1 = c.b().name;
                         break;
                     case label_display_mode::profile:
-                        line1 = c.p().name;
+                        line1 = c.b().get_best_display_name(c.p());
                         break;
                     case label_display_mode::profile_and_account:
-                        line1 = c.p().name;
+                        line1 = c.b().get_best_display_name(c.p());
                         line2 = c.p().account;
                         break;
                     default:

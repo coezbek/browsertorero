@@ -225,6 +225,7 @@ namespace bt {
                             bi_new.is_default = bi_old.is_default;
                             bi_new.is_hidden = bi_old.is_hidden;
                             bi_new.user_arg = bi_old.user_arg;
+                            bi_new.user_label = bi_old.user_label;
                             bi_new.user_icon_path = bi_old.user_icon_path;
                             bi_new.use_user_color = bi_old.use_user_color;
                             bi_new.user_color = bi_old.user_color;
@@ -280,6 +281,7 @@ namespace bt {
     }
 
     std::string browser::get_best_display_name(const browser_profile& profile) const {
+        if(!profile.user_label.empty()) return profile.user_label;
         if(profile.is_incognito) return "Incognito";
         return profile.name;
     }
