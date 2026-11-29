@@ -376,11 +376,26 @@ namespace bt::ui {
         // 20-40 ms in the window manager, moving and uncloaking a visible one costs under 1 ms.
         move_window(SWP_NOACTIVATE | SWP_SHOWWINDOW | (frame_changed ? SWP_FRAMECHANGED : 0));
         set_cloaked(false);
-        const BOOL got_foreground = ::SetForegroundWindow(wnd);
+        bool got_foreground = ::SetForegroundWindow(wnd);
+        if(!got_foreground) {
+            // Windows sometimes refuses although the launcher handed us the right to take the
+            // foreground (seen with Ctrl+Click in WhatsApp). The picker then sits unseen and unfocused.
+            // Sharing the input state with the current foreground thread for a moment lifts the lock.
+            const DWORD fg_thread = ::GetWindowThreadProcessId(::GetForegroundWindow(), nullptr);
+            const DWORD self = ::GetCurrentThreadId();
+            if(fg_thread && fg_thread != self && ::AttachThreadInput(self, fg_thread, TRUE)) {
+                ::BringWindowToTop(wnd);
+                got_foreground = ::SetForegroundWindow(wnd);
+                ::AttachThreadInput(self, fg_thread, FALSE);
+            }
+            trace(format("picker: foreground refused, retry {}", got_foreground ? "granted" : "refused"));
+        }
         ::SetFocus(wnd);
         ::UpdateWindow(wnd);
-        trace(format("picker: foreground {} (active: {})", got_foreground ? "granted" : "refused",
-            ::GetForegroundWindow() == wnd ? "picker" : "other window"));
+        POINT centre{(target.left + target.right) / 2, (target.top + target.bottom) / 2};
+        HWND at_centre = ::GetAncestor(::WindowFromPoint(centre), GA_ROOT);
+        trace(format("picker: active {}, on top at its centre {}", ::GetForegroundWindow() == wnd ? "yes" : "no",
+            at_centre == wnd ? "yes" : "no"));
         ::SetTimer(wnd, SHIFT_TIMER, 30, nullptr);
     }
 
