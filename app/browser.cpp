@@ -205,8 +205,12 @@ namespace bt {
                     auto bi_new_it = std::find_if(
                         b_new.profiles.begin(), b_new.profiles.end(),
                         [&bi_old](const browser_profile& el) {
-                            return el.name == bi_old.name &&
-                                el.launch_arg == bi_old.launch_arg;
+                            // The launch argument names the profile folder and stays put; the name
+                            // follows whatever the user calls the profile in the browser. Matching on
+                            // the name too would turn a renamed profile into a new one and drop its
+                            // rules, hidden flag and custom icon.
+                            if(!bi_old.launch_arg.empty()) return el.launch_arg == bi_old.launch_arg;
+                            return el.name == bi_old.name;
                         });
 
                     if(bi_new_it != b_new.profiles.end()) {
