@@ -12,7 +12,8 @@ namespace bt {
         none                = 0,
         browser_and_profile = 1,
         browser             = 2,
-        profile             = 3
+        profile             = 3,
+        profile_and_account = 4
     };
 
     enum class picker_invoked_reason {

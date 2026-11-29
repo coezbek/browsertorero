@@ -221,19 +221,18 @@ namespace bt {
                     string sys_name = jp.key();
                     auto profile_pic_j = jp.value()["gaia_picture_file_name"];
 
-                    string name;
-                    {
-                        auto j = jp.value()["shortcut_name"];
-                        if(j.is_string()) {
-                            name = j.get<string>();
-                        }
-
-                        if(name.empty()) {
-                            j = jp.value()["name"];
-                            if(j.is_string()) {
-                                name = j.get<string>();
-                            }
-                        }
+                    // "name" is what the user called the profile ("Work"). "shortcut_name" puts the
+                    // account holder's first name in front ("Chris (Work)"), which is the same on most
+                    // profiles; it is only better while the profile still has a generic "Person 1" name.
+                    auto str = [&jp](const char* key) {
+                        auto j = jp.value()[key];
+                        return j.is_string() ? j.get<string>() : string{};
+                    };
+                    const bool generic_name = jp.value().value("is_using_default_name", false);
+                    string name = str("name");
+                    if(name.empty() || generic_name) {
+                        string shortcut = str("shortcut_name");
+                        if(!shortcut.empty()) name = shortcut;
                     }
 
                     // all the data is ready
@@ -243,6 +242,7 @@ namespace bt {
                         b.data_path);
 
                     browser_profile profile{name, arg, ""};
+                    profile.account = str("user_name");
                     if(profile_pic_j.is_string()) {
                         profile.icon_path = (root / sys_name / profile_pic_j.get<string>()).string();
                         if(!fs::is_regular_file(profile.icon_path)) profile.icon_path.clear();

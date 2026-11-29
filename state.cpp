@@ -212,6 +212,7 @@ namespace bt {
     }
 
     void from_node(const fkyaml::node &node, browser_profile &state) {
+        read<string>(node, "account", state.account);
         read<string>(node, "user_arg", state.user_arg);
         read<string>(node, "user_icon", state.user_icon_path);
         read<bool>(node, "incognito", state.is_incognito);
@@ -230,6 +231,8 @@ namespace bt {
             {"name", state.name},
             {"arg", state.launch_arg}
         };
+        if(!state.account.empty())
+            node["account"] = state.account;
         if(!state.user_arg.empty())
             node["user_arg"] = state.user_arg;
         if(!state.icon_path.empty())

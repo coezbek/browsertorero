@@ -781,7 +781,7 @@ namespace bt::ui::config_window {
 
             b.subheading("Look");
             b.begin_card();
-            combo(b.row("Labels"), {"None", "Browser and profile", "Browser", "Profile"},
+            combo(b.row("Labels"), {"None", "Browser and profile", "Browser", "Profile", "Profile and account"},
                 [&p] { return static_cast<int>(p.label_display); },
                 [&p](int i) { p.label_display = static_cast<label_display_mode>(i); changed(); });
             combo(b.row("Icons", "How browser and profile icons combine"),

@@ -149,6 +149,11 @@ namespace bt {
         std::string launch_arg;
 
         /**
+         * @brief The account signed in to the profile, usually an e-mail address. Found by discovery.
+         */
+        std::string account;
+
+        /**
          * @brief user-defined argument, added after launch_arg. Only separate from launch_arg to be able to store independently in the config file.
         */
         std::string user_arg;

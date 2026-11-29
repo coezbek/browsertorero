@@ -99,7 +99,8 @@ namespace bt::ui {
         int label_line_count() {
             switch(g_state.picker.label_display) {
                 case label_display_mode::none: return 0;
-                case label_display_mode::browser_and_profile: return 2;
+                case label_display_mode::browser_and_profile:
+                case label_display_mode::profile_and_account: return 2;
                 default: return 1;
             }
         }
@@ -485,6 +486,7 @@ namespace bt::ui {
                 items.emplace_back(b, i);
                 wstring text = wide(b.get_best_display_name(p));
                 if(p.is_hidden) text += L"  (hidden)";
+                if(!p.account.empty()) text += L"\t" + wide(p.account);   // right-aligned column
                 ::AppendMenuW(sub, MF_STRING, items.size(), text.c_str());
                 set_icon(sub, static_cast<UINT>(i), icons::profile_bitmap(b, p, icon, g_state.icon_overlay));
             }
@@ -744,6 +746,10 @@ namespace bt::ui {
                         break;
                     case label_display_mode::profile:
                         line1 = c.p().name;
+                        break;
+                    case label_display_mode::profile_and_account:
+                        line1 = c.p().name;
+                        line2 = c.p().account;
                         break;
                     default:
                         break;
