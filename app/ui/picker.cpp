@@ -14,6 +14,7 @@ namespace Gdiplus { using std::min; using std::max; }
 #include "globals.h"
 #include "../host.h"
 #include "../request.h"
+#include "../trace.h"
 #include "common/url.h"
 
 using namespace std;
@@ -375,9 +376,11 @@ namespace bt::ui {
         // 20-40 ms in the window manager, moving and uncloaking a visible one costs under 1 ms.
         move_window(SWP_NOACTIVATE | SWP_SHOWWINDOW | (frame_changed ? SWP_FRAMECHANGED : 0));
         set_cloaked(false);
-        ::SetForegroundWindow(wnd);
+        const BOOL got_foreground = ::SetForegroundWindow(wnd);
         ::SetFocus(wnd);
         ::UpdateWindow(wnd);
+        trace(format("picker: foreground {} (active: {})", got_foreground ? "granted" : "refused",
+            ::GetForegroundWindow() == wnd ? "picker" : "other window"));
         ::SetTimer(wnd, SHIFT_TIMER, 30, nullptr);
     }
 
@@ -558,6 +561,7 @@ namespace bt::ui {
     void picker::finish(optional<int> idx) {
         if(closing) return;
         closing = true;
+        trace(idx ? format("picker: chose tile {}", *idx + 1) : string{"picker: closed without a choice"});
         cp.url = get_text(url_edit);
         optional<match_rule> rule = idx ? build_rule() : nullopt;
         optional<profile_selection> choice;
@@ -883,6 +887,9 @@ namespace bt::ui {
                     HWND to = reinterpret_cast<HWND>(l);
                     DWORD pid{0};
                     if(to) ::GetWindowThreadProcessId(to, &pid);
+                    wchar_t cls[128]{};
+                    if(to) ::GetClassNameW(to, cls, 128);
+                    trace(format("picker: lost focus to pid {} class '{}'", pid, narrow(cls)));
                     if(pid != ::GetCurrentProcessId()) finish(nullopt);
                 }
                 return 0;
