@@ -1,3 +1,8 @@
+## 7.0.1
+
+- The installer registers as "Browser Torero" by Christopher Oezbek under Installed apps (7.0.0 still showed "BrowserTamer" by "@aloneguid"), and the MSI is now called `BrowserTorero-<version>-win64.msi`.
+- The About page links to the renamed repository and to Browser Tamer's project page, and no longer asks for donations.
+
 ## 7.0.0
 
 Renamed to **Browser Torero**, a fork of Browser Tamer by Ivan G. Config folder, install folder and the Windows default-browser registration keep the Browser Tamer names, so it installs over Browser Tamer and keeps your setup. New red logo.

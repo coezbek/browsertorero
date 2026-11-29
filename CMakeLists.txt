@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(PROJECT_SLUG "bt")
 
 project ("Browser Tamer"
-        VERSION 7.0.0
+        VERSION 7.0.1
         HOMEPAGE_URL "https://www.aloneguid.uk/projects/bt/"
         LANGUAGES CXX)
 
