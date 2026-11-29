@@ -15,10 +15,10 @@ DEPS    := $(OUT)/deps
 OBJ     := $(OUT)/obj
 GEN     := $(OUT)/gen
 
-VERSION := 6.3.2
-VMAJOR  := 6
-VMINOR  := 3
-VPATCH  := 2
+VERSION := 7.0.0
+VMAJOR  := 7
+VMINOR  := 0
+VPATCH  := 0
 
 DEFS    := -DUNICODE -D_UNICODE -DNOMINMAX
 INCS    := -I. -I$(GEN) -I$(GEN)/case \
