@@ -110,11 +110,12 @@ foreach(target ${PROJECT_SLUG} test1)
 endforeach()
 
 # "Install" target
-set(CPACK_PACKAGE_NAME "BrowserTamer")
-set(CPACK_PACKAGE_VENDOR "@aloneguid")
-set(CPACK_PACKAGE_CONTACT "@aloneguid")
-# Shown as "Browser Torero"; the project, package and folder names stay "Browser Tamer" so upgrades and
-# the existing config keep working.
+# What Windows lists under Installed apps. ASCII only: the WiX template sets no code page.
+set(CPACK_PACKAGE_NAME "Browser Torero")
+set(CPACK_PACKAGE_VENDOR "Christopher Oezbek")
+set(CPACK_PACKAGE_CONTACT "Christopher Oezbek")
+# The install folder and the upgrade code stay Browser Tamer's, so the MSI installs over Browser Tamer
+# and the existing config keeps working.
 set(CPACK_PACKAGE_DISPLAY_NAME "Browser Torero")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "BrowserTamer")
 install(TARGETS ${PROJECT_SLUG} RUNTIME DESTINATION ".")
@@ -134,6 +135,7 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
 else()
     set(CPACK_SYSTEM_NAME "win64")
 endif()
+set(CPACK_PACKAGE_FILE_NAME "BrowserTorero-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME}")
 
 set(CPACK_GENERATOR WIX)
 
@@ -151,7 +153,8 @@ set(CPACK_WIX_PRODUCT_ICON "${CMAKE_SOURCE_DIR}/icon.ico")
 set(CPACK_WIX_UI_BANNER "${CMAKE_SOURCE_DIR}/resources/wix/wix_banner.png")
 set(CPACK_WIX_UI_DIALOG "${CMAKE_SOURCE_DIR}/resources/wix/wix_dialog.png")
 set(CPACK_WIX_PROGRAM_MENU_FOLDER "Browser Torero")
-set(CPACK_WIX_PROPERTY_APPHELPLINK "${PROJECT_HOMEPAGE_URL}")
+set(CPACK_WIX_PROPERTY_APPHELPLINK "https://github.com/coezbek/browsertorero")
+set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT "https://github.com/coezbek/browsertorero")
 set(CPACK_WIX_PATCH_FILE "${CMAKE_SOURCE_DIR}/resources/wix/patch.xml")
 
 set_property(INSTALL "$<TARGET_FILE_NAME:bt>"
