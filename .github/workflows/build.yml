@@ -184,7 +184,8 @@ jobs:
 
       - name: 🔢 set version environment variable
         run: |
-          echo "VERSION=$(cat version.txt | xargs)" >> "$GITHUB_ENV"
+          # version.txt comes from the Windows job with a CRLF line end
+          echo "VERSION=$(tr -d '\r' < version.txt | xargs)" >> "$GITHUB_ENV"
 
       - name: 🔢 prep release notes / artifacts
         run: |
@@ -200,6 +201,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
+          # tag the commit that was built; without it a new tag lands on the default branch
+          target_commitish: ${{ github.sha }}
           # this token is required for the release action to work because it also triggers another workflow
           # permissions: "contents: read and write"
           # falls back to the workflow's own token where that secret is not set, as in forks
