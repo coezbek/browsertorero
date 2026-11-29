@@ -13,6 +13,9 @@ jobs:
       contents: read
       pull-requests: write
 
+    # The package id below is upstream's; a fork must not submit its builds under it.
+    if: github.repository == 'aloneguid/bt'
+
     # winget-create is only supported on Windows
     runs-on: windows-latest
 
