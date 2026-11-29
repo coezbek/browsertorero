@@ -106,7 +106,7 @@ $(OBJ)/bt.res: $(GEN)/bt.rc bt.manifest icon.ico
 	$(ZIG) rc /fo $@ $<
 
 $(OUT)/bt.exe: $(OBJ)/bt.cpp.o $(CORE_OBJ) $(OBJ)/bt.res
-	$(ZIG) c++ -target $(TARGET) -municode -mwindows -o $@ $^ $(WINLIBS)
+	$(ZIG) c++ -target $(TARGET) -municode -Wl,--subsystem,windows -o $@ $^ $(WINLIBS)
 	cp app/pipeline/clearurls_rules.json $(OUT)/ 2>/dev/null || true
 
 $(OUT)/test1.exe: $(TEST_OBJ) $(CORE_OBJ)
