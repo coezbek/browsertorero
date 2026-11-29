@@ -21,6 +21,8 @@ Windows-only rework for speed. The picker now shows in about 35 ms instead of 16
 - After each click, browsers are rediscovered in the background when a profile was added, renamed or removed (Chromium "Local State", Firefox "profiles.ini"), and a renamed profile keeps its rules, hidden flag and icon.
 - Chromium profiles are named by their profile name ("Work") instead of "first name (profile name)", and remember the signed-in account. The new label setting "Profile and account" shows the account on a second line.
 - Each discovered profile has a "Display name" in the settings, shown in the picker instead of the browser's name for it. It survives rediscovery.
+- Picker: when Windows refuses to bring it to the front (seen with Ctrl+Click in WhatsApp), it retries, instead of waiting unseen behind the app.
+- Picker: no longer flashes the previous link for a frame as it appears.
 - Firefox container colours are read correctly (they were all drawn white).
 - Linux and macOS builds are dropped on this branch.
 - Optional `timing.log` (option "Log click-to-picker time") and `BT_TRACE=1` environment variable for a step trace, both in the config folder.
