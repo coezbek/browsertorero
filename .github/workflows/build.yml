@@ -202,7 +202,8 @@ jobs:
           tag_name: ${{ env.VERSION }}
           # this token is required for the release action to work because it also triggers another workflow
           # permissions: "contents: read and write"
-          token: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          # falls back to the workflow's own token where that secret is not set, as in forks
+          token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
           name: ${{ env.VERSION }}
           files: |
             *.msi
