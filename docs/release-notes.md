@@ -16,6 +16,7 @@ Windows-only rework for speed. The picker now shows in about 35 ms instead of 16
 - Picker: hold Shift (or press R) to remember the choice as a rule for the profile you pick.
 - The picker opens at the click, with the first profile under the mouse. Its settings button opens the settings window.
 - Picker: a tile opens on a full click only, so a mouse release left over from the original click cannot pick a browser.
+- Picker: a long link no longer stretches the window across the screen; it scrolls inside its field.
 - Firefox container colours are read correctly (they were all drawn white).
 - Linux and macOS builds are dropped on this branch.
 - Optional `timing.log` (option "Log click-to-picker time") and `BT_TRACE=1` environment variable for a step trace, both in the config folder.

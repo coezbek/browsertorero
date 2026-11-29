@@ -246,9 +246,12 @@ namespace bt::ui {
         const int buttons = (cp.trackers_removed > 0 ? 5 : 4);
         const int url_w = text_width(ui_font(dpi), wide(cp.url)) + scale(16, dpi) + btn_w * (buttons + 2);
         const int grid_w = tile * n + pad * 2;
+        // A long link must not stretch the picker across the screen: it may widen the window up to
+        // the grid or a modest cap, and beyond that it scrolls inside its field.
+        const int url_cap = max(grid_w, scale(480, dpi) + btn_w * (buttons + 2));
         const int min_w = work_w * ps.min_width_perc / 100;
         const int max_w = max(min_w, work_w * ps.max_width_perc / 100);
-        const int w = clamp(max(url_w, grid_w), min_w, max_w);
+        const int w = clamp(max(min(url_w, url_cap), grid_w), min_w, max_w);
 
         per_row = max(1, (w - pad * 2) / tile);
         rows = (n + per_row - 1) / per_row;
