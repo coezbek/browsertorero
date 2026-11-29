@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>browser-torero</id>
+    <version>7.0.1</version>
+    <packageSourceUrl>https://github.com/coezbek/browsertorero/tree/win32/packaging/chocolatey</packageSourceUrl>
+    <owners>coezbek</owners>
+    <title>Browser Torero</title>
+    <authors>Christopher Oezbek</authors>
+    <projectUrl>https://github.com/coezbek/browsertorero</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/coezbek/browsertorero/win32/resources/icons/icon128x128.png</iconUrl>
+    <licenseUrl>https://github.com/coezbek/browsertorero/blob/win32/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/coezbek/browsertorero</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/coezbek/browsertorero/issues</bugTrackerUrl>
+    <releaseNotes>https://github.com/coezbek/browsertorero/blob/win32/docs/release-notes.md</releaseNotes>
+    <tags>browser-picker browser-chooser browser-selector default-browser url-router browser-tamer foss</tags>
+    <summary>Sends every link you click to the right browser and profile, by rules or with a quick picker.</summary>
+    <description><![CDATA[Browser Torero sits where Windows expects your default browser. Every link you click comes to it
+first, and it sends the link on to the right browser and profile: your work account for the company wiki,
+your private profile for the bank, a throwaway container for the shop.
+
+- Rules route links by host, URL, regular expression, window title or program, or by Lua script.
+- When no rule fits, a picker opens under the mouse in about 35 ms; arrow keys and digits pick.
+- Chrome, Edge, Brave, other Chromium browsers and Firefox with its profiles and containers are found
+  automatically, each profile shown under its own name with the signed-in account.
+- Tracking parameters are stripped with the ClearURLs rules.
+
+Browser Torero is a fork of Browser Tamer by Ivan G, rewritten in native Win32. It installs over
+Browser Tamer and keeps its configuration and default-browser registration.
+
+The installer is per user. After installing, choose Browser Torero as the default browser in the
+Windows settings.
+]]></description>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
