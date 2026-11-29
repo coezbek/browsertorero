@@ -24,7 +24,7 @@ namespace bt::ui {
         constexpr wchar_t CLASS_NAME[] = L"BrowserTamer.Picker";
 
         enum : int {
-            ID_URL = 101, ID_TRACKERS, ID_RULE, ID_COPY, ID_EMAIL, ID_SETTINGS,
+            ID_URL = 101, ID_TRACKERS, ID_RULE, ID_COPY, ID_EMAIL, ID_SETTINGS, ID_MORE,
             ID_REMEMBER = 110, ID_REMEMBER_KIND, ID_REMEMBER_VALUE
         };
 
@@ -35,6 +35,8 @@ namespace bt::ui {
         constexpr wchar_t GLYPH_MAIL[] = L"";
         constexpr wchar_t GLYPH_SETTINGS[] = L"";
         constexpr wchar_t GLYPH_CHECK[] = L"\uE73E";
+        constexpr wchar_t GLYPH_MORE[] = L"\uE712";   // three dots: show hidden profiles
+        constexpr BYTE HIDDEN_ALPHA = 120;             // how faded the hidden profiles' icons are
         constexpr UINT_PTR SHIFT_TIMER = 1;
         constexpr UINT WM_APP_FOCUS_SELF = WM_APP + 30;
 
@@ -147,6 +149,7 @@ namespace bt::ui {
         btn_copy = button(ID_COPY);
         btn_email = button(ID_EMAIL);
         btn_settings = button(ID_SETTINGS);
+        btn_more = button(ID_MORE);
 
         rule_check = button(ID_REMEMBER);
         rule_kind = child(wnd, L"ComboBox", "", CBS_DROPDOWNLIST | WS_TABSTOP, 0, ID_REMEMBER_KIND, d);
@@ -163,6 +166,7 @@ namespace bt::ui {
         add_tooltip(tooltip, wnd, btn_copy, "Copy link and close");
         add_tooltip(tooltip, wnd, btn_email, "Email link and close");
         add_tooltip(tooltip, wnd, btn_settings, "Settings");
+        add_tooltip(tooltip, wnd, btn_more, "More: also show the hidden browsers and profiles (H)");
         add_tooltip(tooltip, wnd, rule_check, "Add a rule for the profile you pick. Follows Shift until you click it.");
     }
 
@@ -243,7 +247,7 @@ namespace bt::ui {
         icon_px = icon_size_for_dpi(dpi);
 
         const int n = max(1, static_cast<int>(choices.size()));
-        const int buttons = (cp.trackers_removed > 0 ? 5 : 4);
+        const int buttons = 4 + (cp.trackers_removed > 0 ? 1 : 0) + (extras.empty() ? 0 : 1);
         const int url_w = text_width(ui_font(dpi), wide(cp.url)) + scale(16, dpi) + btn_w * (buttons + 2);
         const int grid_w = tile * n + pad * 2;
         // A long link must not stretch the picker across the screen: it may widen the window up to
@@ -307,6 +311,7 @@ namespace bt::ui {
         place_btn(btn_email, true);
         place_btn(btn_copy, true);
         place_btn(btn_rule, true);
+        place_btn(btn_more, !extras.empty());
         right -= scale(4, dpi);
 
         int left = pad;
@@ -348,6 +353,17 @@ namespace bt::ui {
 
         cp = payload;
         choices = std::move(list);
+        base_count = choices.size();
+        show_all = false;
+        extras.clear();
+        for(const browser& b : g_state.browsers) {
+            for(size_t i = 0; i < b.profiles.size(); i++) {
+                const bool listed = any_of(choices.begin(), choices.end(), [&](const profile_selection& c) {
+                    return &c.b() == &b && c.profile_index() == i;
+                });
+                if(!listed) extras.emplace_back(b, i);
+            }
+        }
         done = std::move(on_done);
         active = 0;
         closing = false;
@@ -383,6 +399,7 @@ namespace bt::ui {
         cp = click_payload{};
         cp.url = "https://example.com/";
         choices.clear();
+        extras.clear();
         for(const browser& b : g_state.browsers) {
             if(b.is_hidden) continue;
             for(size_t i = 0; i < b.profiles.size(); i++) {
@@ -438,8 +455,10 @@ namespace bt::ui {
         HMONITOR mon = ::MonitorFromWindow(wnd, MONITOR_DEFAULTTONEAREST);
         MONITORINFO mi{sizeof(mi)};
         ::GetMonitorInfoW(mon, &mi);
+        const int w = target.right - target.left;
         const int top = max(static_cast<int>(mi.rcWork.top), min(static_cast<int>(before.top), static_cast<int>(mi.rcWork.bottom) - h));
-        target = {before.left, top, before.left + (target.right - target.left), top + h};
+        const int left = max(static_cast<int>(mi.rcWork.left), min(static_cast<int>(before.left), static_cast<int>(mi.rcWork.right) - w));
+        target = {left, top, left + w, top + h};
         place_controls();
         render();
         move_window(SWP_NOACTIVATE);
@@ -455,6 +474,16 @@ namespace bt::ui {
             relayout_in_place();
         }
         for(HWND h : {rule_check, btn_rule}) ::InvalidateRect(h, nullptr, FALSE);
+    }
+
+    void picker::set_show_all(bool on) {
+        if(on == show_all || extras.empty()) return;
+        show_all = on;
+        choices.erase(choices.begin() + static_cast<ptrdiff_t>(base_count), choices.end());
+        if(on) choices.insert(choices.end(), extras.begin(), extras.end());
+        if(active >= static_cast<int>(choices.size())) active = 0;
+        relayout_in_place();
+        ::InvalidateRect(btn_more, nullptr, FALSE);
     }
 
     void picker::fill_rule_value() {
@@ -522,6 +551,7 @@ namespace bt::ui {
         done_fn d = std::move(done);
         done = nullptr;
         choices.clear();
+        extras.clear();
         const click_payload final_cp = cp;
         ::PostMessageW(wnd, WM_APP_PARK, 0, 0);
         if(d) d(choice, final_cp, rule);
@@ -530,7 +560,7 @@ namespace bt::ui {
     void picker::on_command(int id, int code) {
         // a click on an owner-drawn button moves the focus to it, and Esc, Enter or digits would then
         // go nowhere; the picker keeps the keyboard
-        const bool button = id == ID_TRACKERS || id == ID_RULE || id == ID_REMEMBER;
+        const bool button = id == ID_TRACKERS || id == ID_RULE || id == ID_REMEMBER || id == ID_MORE;
         if(button && (code == BN_CLICKED || code == BN_DOUBLECLICKED)) ::SetFocus(wnd);
         if(id == ID_REMEMBER_KIND && code == CBN_CLOSEUP) ::PostMessageW(wnd, WM_APP_FOCUS_SELF, 0, 0);
         switch(id) {
@@ -540,6 +570,9 @@ namespace bt::ui {
             case ID_RULE:
             case ID_REMEMBER:
                 set_remember(!remember, true);
+                break;
+            case ID_MORE:
+                set_show_all(!show_all);
                 break;
             case ID_COPY:
                 set_clipboard_text(wnd, get_text(url_edit));
@@ -572,7 +605,7 @@ namespace bt::ui {
         HDC hdc = di.hDC;
         RECT rc = di.rcItem;
         bool pressed = di.itemState & ODS_SELECTED;
-        bool on = di.CtlID == ID_RULE && remember;
+        bool on = (di.CtlID == ID_RULE && remember) || (di.CtlID == ID_MORE && show_all);
         COLORREF bg = on ? p.toggle_on : (pressed ? p.active : p.bg);
         ::FillRect(hdc, &rc, cached_brush(bg));
 
@@ -614,6 +647,7 @@ namespace bt::ui {
             case ID_COPY: glyph = GLYPH_COPY; break;
             case ID_EMAIL: glyph = GLYPH_MAIL; break;
             case ID_SETTINGS: glyph = GLYPH_SETTINGS; break;
+            case ID_MORE: glyph = GLYPH_MORE; break;
             default: break;
         }
         if(!glyph) return;
@@ -663,9 +697,10 @@ namespace bt::ui {
         for(int i = 0; i < n; i++) {
             const RECT r = tile_rect(i);
             const profile_selection& c = choices[i];
+            const bool hidden = i >= static_cast<int>(base_count);
 
             HBITMAP bmp = icons::profile_bitmap(c.b(), c.p(), icon_px, g_state.icon_overlay);
-            icons::draw(hdc, bmp, r.left + (tile - icon_px) / 2, r.top + margin);
+            icons::draw(hdc, bmp, r.left + (tile - icon_px) / 2, r.top + margin, hidden ? HIDDEN_ALPHA : 255);
 
             if(ps.show_key_hints && i < 10) {
                 wstring key = to_wstring((i + 1) % 10);
@@ -704,7 +739,7 @@ namespace bt::ui {
                 RECT l1{r.left + margin / 4, top, r.right - margin / 4, top + label_h};
                 RECT l2{l1.left, l1.bottom, l1.right, l1.bottom + label_h};
                 const UINT flags = DT_CENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX;
-                ::SetTextColor(hdc, pal.text);
+                ::SetTextColor(hdc, hidden ? pal.dim : pal.text);
                 wstring w1 = wide(line1), w2 = wide(line2);
                 ::DrawTextW(hdc, w1.c_str(), -1, &l1, flags);
                 ::SetTextColor(hdc, pal.dim);
@@ -895,6 +930,9 @@ namespace bt::ui {
                         return 0;
                     case 'R':
                         set_remember(!remember, true);
+                        return 0;
+                    case 'H':
+                        set_show_all(!show_all);
                         return 0;
                     default:
                         break;

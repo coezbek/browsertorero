@@ -13,7 +13,7 @@ namespace bt::ui {
      *
      * show() lays out, paints into a back buffer and shows the window in one go. The window
      * reports the choice through a callback and hides itself again. Keyboard: arrows move,
-     * Enter or 1-0 open, R toggles the rule creator, Esc closes.
+     * Enter or 1-0 open, R toggles the rule creator, H adds the hidden profiles, Esc closes.
      */
     class picker {
     public:
@@ -45,11 +45,16 @@ namespace bt::ui {
         HWND wnd{nullptr};
         HWND url_edit{nullptr};
         HWND tooltip{nullptr};
-        HWND btn_trackers{nullptr}, btn_rule{nullptr}, btn_copy{nullptr}, btn_email{nullptr}, btn_settings{nullptr};
+        HWND btn_trackers{nullptr}, btn_rule{nullptr}, btn_copy{nullptr}, btn_email{nullptr}, btn_settings{nullptr}, btn_more{nullptr};
         HWND rule_check{nullptr}, rule_kind{nullptr}, rule_value{nullptr};
 
         click_payload cp;
         std::vector<profile_selection> choices;
+        // profiles left out of the list the picker was given (hidden ones, or the non-matching ones
+        // on a rule conflict); "More" appends them after the first base_count choices
+        std::vector<profile_selection> extras;
+        size_t base_count{0};
+        bool show_all{false};
         done_fn done;
         int active{0};
         // remember section: adds a rule for the profile that gets picked
@@ -107,6 +112,7 @@ namespace bt::ui {
         void set_active(int i);
         void relayout_in_place();
         void set_remember(bool on, bool manual);
+        void set_show_all(bool on);
         void fill_rule_value();
         void poll_shift();
         void choose(int i);
