@@ -18,6 +18,7 @@ Windows-only rework for speed. The picker now shows in about 35 ms instead of 16
 - Picker: a tile opens on a full click only, so a mouse release left over from the original click cannot pick a browser.
 - Picker: a long link no longer stretches the window across the screen; it scrolls inside its field.
 - Picker: the "More" button (or H) adds the hidden browsers and profiles to the grid, faded, so you can open a link in a profile you keep out of the way.
+- Browsers are rediscovered on their own when a profile is added, renamed or removed (Chromium "Local State", Firefox "profiles.ini"), and a renamed profile keeps its rules, hidden flag and icon.
 - Firefox container colours are read correctly (they were all drawn white).
 - Linux and macOS builds are dropped on this branch.
 - Optional `timing.log` (option "Log click-to-picker time") and `BT_TRACE=1` environment variable for a step trace, both in the config folder.

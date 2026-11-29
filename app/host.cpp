@@ -37,6 +37,8 @@ namespace bt::host {
         deque<pair<string, double>> timings;
 
         constexpr UINT_PTR SAVE_TIMER = 1;
+        constexpr UINT_PTR DISCOVER_TIMER = 2;
+        constexpr UINT DISCOVER_INTERVAL_MS = 5000;
         constexpr UINT TRAY_ID = 1;
         constexpr wchar_t RUN_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -119,6 +121,33 @@ namespace bt::host {
 
         // when scripts.lua was loaded; set at startup, so an edit made before the first click counts
         filesystem::file_time_type script_time{};
+
+        // last seen write time of each browser's profile list
+        map<string, filesystem::file_time_type> profile_list_times;
+
+        /**
+         * @brief Whether a browser's profile list changed since the last call: a profile was added,
+         * renamed or removed. Chromium keeps the list in "Local State", Firefox in "profiles.ini".
+         * The first call reports every list as changed, which catches edits made while we were not running.
+         */
+        bool profile_lists_changed() {
+            bool changed{false};
+            for(const browser& b : g_state.browsers) {
+                if(b.data_path.empty()) continue;
+                for(const char* file : {"Local State", "profiles.ini"}) {
+                    const string path = (filesystem::path{b.data_path} / file).string();
+                    error_code ec;
+                    auto t = filesystem::last_write_time(path, ec);
+                    if(ec) continue;
+                    auto [it, added] = profile_list_times.try_emplace(path, t);
+                    if(added || it->second != t) {
+                        it->second = t;
+                        changed = true;
+                    }
+                }
+            }
+            return changed;
+        }
 
         /**
          * @brief Picks up config.yml changes made outside this process (bt browser set default, hand edits).
@@ -388,6 +417,10 @@ namespace bt::host {
                     return 0;
                 case WM_TIMER:
                     if(w == SAVE_TIMER) save_now();
+                    // rediscovery cancels an open picker and waits for dialogs, so only look when idle
+                    if(w == DISCOVER_TIMER && !picker.visible() && !ui::in_modal() && profile_lists_changed()) {
+                        rediscover();
+                    }
                     return 0;
                 case WM_SETTINGCHANGE:
                     // DPI or theme changes take effect on the next picker; nothing cached depends on them
@@ -532,6 +565,7 @@ namespace bt::host {
 
         handle(first);
         ::PostMessageW(wnd, ui::WM_APP_WARM, 0, 0);
+        ::SetTimer(wnd, DISCOVER_TIMER, DISCOVER_INTERVAL_MS, nullptr);
 
         MSG msg;
         while(::GetMessageW(&msg, nullptr, 0, 0) > 0) {
