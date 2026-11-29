@@ -12,6 +12,7 @@ namespace bt::ui {
     constexpr UINT WM_APP_WARM = WM_APP + 3;
     constexpr UINT WM_APP_PARK = WM_APP + 4;
     constexpr UINT WM_APP_DEFERRED = WM_APP + 5;   // run work deferred while a dialog was open
+    constexpr UINT WM_APP_CHECK_PROFILES = WM_APP + 6;   // after a click: rediscover if a profile list changed
 
     std::wstring wide(const std::string& s);
     std::string narrow(const std::wstring& s);

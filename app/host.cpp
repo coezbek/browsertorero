@@ -37,8 +37,8 @@ namespace bt::host {
         deque<pair<string, double>> timings;
 
         constexpr UINT_PTR SAVE_TIMER = 1;
-        constexpr UINT_PTR DISCOVER_TIMER = 2;
-        constexpr UINT DISCOVER_INTERVAL_MS = 5000;
+        constexpr UINT_PTR DISCOVER_RETRY_TIMER = 2;
+        constexpr UINT DISCOVER_RETRY_MS = 2000;
         constexpr UINT TRAY_ID = 1;
         constexpr wchar_t RUN_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -257,6 +257,8 @@ namespace bt::host {
         void open_url(const request& r, bool force_picker) {
             if(picker.visible()) picker.cancel();
             reload_if_changed();
+            // once per click, after this one is routed: pick up profiles added or renamed in a browser
+            ::PostMessageW(wnd, ui::WM_APP_CHECK_PROFILES, 0, 0);
 
             click_payload cp = make_payload(r);
             trace("payload ready");
@@ -417,8 +419,17 @@ namespace bt::host {
                     return 0;
                 case WM_TIMER:
                     if(w == SAVE_TIMER) save_now();
-                    // rediscovery cancels an open picker and waits for dialogs, so only look when idle
-                    if(w == DISCOVER_TIMER && !picker.visible() && !ui::in_modal() && profile_lists_changed()) {
+                    if(w == DISCOVER_RETRY_TIMER) {
+                        ::KillTimer(wnd, DISCOVER_RETRY_TIMER);
+                        ::PostMessageW(wnd, ui::WM_APP_CHECK_PROFILES, 0, 0);
+                    }
+                    return 0;
+                case ui::WM_APP_CHECK_PROFILES:
+                    // Rediscovery cancels an open picker and waits for dialogs; while either is up,
+                    // look again a little later rather than now.
+                    if(picker.visible() || ui::in_modal()) {
+                        ::SetTimer(wnd, DISCOVER_RETRY_TIMER, DISCOVER_RETRY_MS, nullptr);
+                    } else if(profile_lists_changed()) {
                         rediscover();
                     }
                     return 0;
@@ -565,7 +576,6 @@ namespace bt::host {
 
         handle(first);
         ::PostMessageW(wnd, ui::WM_APP_WARM, 0, 0);
-        ::SetTimer(wnd, DISCOVER_TIMER, DISCOVER_INTERVAL_MS, nullptr);
 
         MSG msg;
         while(::GetMessageW(&msg, nullptr, 0, 0) > 0) {

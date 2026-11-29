@@ -18,7 +18,7 @@ Windows-only rework for speed. The picker now shows in about 35 ms instead of 16
 - Picker: a tile opens on a full click only, so a mouse release left over from the original click cannot pick a browser.
 - Picker: a long link no longer stretches the window across the screen; it scrolls inside its field.
 - Picker: the "More" button (or M) lists every browser with all its profiles, hidden ones included, so you can open a link in a profile you keep out of the way.
-- Browsers are rediscovered on their own when a profile is added, renamed or removed (Chromium "Local State", Firefox "profiles.ini"), and a renamed profile keeps its rules, hidden flag and icon.
+- After each click, browsers are rediscovered in the background when a profile was added, renamed or removed (Chromium "Local State", Firefox "profiles.ini"), and a renamed profile keeps its rules, hidden flag and icon.
 - Chromium profiles are named by their profile name ("Work") instead of "first name (profile name)", and remember the signed-in account. The new label setting "Profile and account" shows the account on a second line.
 - Each discovered profile has a "Display name" in the settings, shown in the picker instead of the browser's name for it. It survives rediscovery.
 - Firefox container colours are read correctly (they were all drawn white).
