@@ -32,9 +32,9 @@ namespace bt::ui::icons {
     HICON path_icon(const std::string& path, int px);
 
     /**
-     * @brief Draws a cached premultiplied bitmap with per-pixel alpha, optionally faded as a whole.
+     * @brief Draws a cached premultiplied bitmap with per-pixel alpha.
      */
-    void draw(HDC hdc, HBITMAP bmp, int x, int y, BYTE alpha = 255);
+    void draw(HDC hdc, HBITMAP bmp, int x, int y);
 
     /**
      * @brief Loads every icon the picker can show at the given size, so the first picker is fast.

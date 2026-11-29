@@ -343,13 +343,13 @@ namespace bt::ui::icons {
         return to_hicon(canvas.get());
     }
 
-    void draw(HDC hdc, HBITMAP bmp, int x, int y, BYTE alpha) {
+    void draw(HDC hdc, HBITMAP bmp, int x, int y) {
         if(!bmp) return;
         BITMAP bm{};
         ::GetObjectW(bmp, sizeof(bm), &bm);
         HDC mem = ::CreateCompatibleDC(hdc);
         HGDIOBJ old = ::SelectObject(mem, bmp);
-        BLENDFUNCTION bf{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
+        BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
         ::AlphaBlend(hdc, x, y, bm.bmWidth, bm.bmHeight, mem, 0, 0, bm.bmWidth, bm.bmHeight, bf);
         ::SelectObject(mem, old);
         ::DeleteDC(mem);

@@ -35,8 +35,7 @@ namespace bt::ui {
         constexpr wchar_t GLYPH_MAIL[] = L"";
         constexpr wchar_t GLYPH_SETTINGS[] = L"";
         constexpr wchar_t GLYPH_CHECK[] = L"\uE73E";
-        constexpr wchar_t GLYPH_MORE[] = L"\uE712";   // three dots: show hidden profiles
-        constexpr BYTE HIDDEN_ALPHA = 120;             // how faded the hidden profiles' icons are
+        constexpr wchar_t GLYPH_MORE[] = L"\uE712";   // three dots: every profile, by browser
         constexpr UINT_PTR SHIFT_TIMER = 1;
         constexpr UINT WM_APP_FOCUS_SELF = WM_APP + 30;
 
@@ -166,7 +165,7 @@ namespace bt::ui {
         add_tooltip(tooltip, wnd, btn_copy, "Copy link and close");
         add_tooltip(tooltip, wnd, btn_email, "Email link and close");
         add_tooltip(tooltip, wnd, btn_settings, "Settings");
-        add_tooltip(tooltip, wnd, btn_more, "More: also show the hidden browsers and profiles (H)");
+        add_tooltip(tooltip, wnd, btn_more, "More: every browser and profile, including hidden ones (M)");
         add_tooltip(tooltip, wnd, rule_check, "Add a rule for the profile you pick. Follows Shift until you click it.");
     }
 
@@ -247,7 +246,7 @@ namespace bt::ui {
         icon_px = icon_size_for_dpi(dpi);
 
         const int n = max(1, static_cast<int>(choices.size()));
-        const int buttons = 4 + (cp.trackers_removed > 0 ? 1 : 0) + (extras.empty() ? 0 : 1);
+        const int buttons = (cp.trackers_removed > 0 ? 6 : 5);
         const int url_w = text_width(ui_font(dpi), wide(cp.url)) + scale(16, dpi) + btn_w * (buttons + 2);
         const int grid_w = tile * n + pad * 2;
         // A long link must not stretch the picker across the screen: it may widen the window up to
@@ -311,7 +310,7 @@ namespace bt::ui {
         place_btn(btn_email, true);
         place_btn(btn_copy, true);
         place_btn(btn_rule, true);
-        place_btn(btn_more, !extras.empty());
+        place_btn(btn_more, true);
         right -= scale(4, dpi);
 
         int left = pad;
@@ -353,17 +352,6 @@ namespace bt::ui {
 
         cp = payload;
         choices = std::move(list);
-        base_count = choices.size();
-        show_all = false;
-        extras.clear();
-        for(const browser& b : g_state.browsers) {
-            for(size_t i = 0; i < b.profiles.size(); i++) {
-                const bool listed = any_of(choices.begin(), choices.end(), [&](const profile_selection& c) {
-                    return &c.b() == &b && c.profile_index() == i;
-                });
-                if(!listed) extras.emplace_back(b, i);
-            }
-        }
         done = std::move(on_done);
         active = 0;
         closing = false;
@@ -399,7 +387,6 @@ namespace bt::ui {
         cp = click_payload{};
         cp.url = "https://example.com/";
         choices.clear();
-        extras.clear();
         for(const browser& b : g_state.browsers) {
             if(b.is_hidden) continue;
             for(size_t i = 0; i < b.profiles.size(); i++) {
@@ -476,14 +463,45 @@ namespace bt::ui {
         for(HWND h : {rule_check, btn_rule}) ::InvalidateRect(h, nullptr, FALSE);
     }
 
-    void picker::set_show_all(bool on) {
-        if(on == show_all || extras.empty()) return;
-        show_all = on;
-        choices.erase(choices.begin() + static_cast<ptrdiff_t>(base_count), choices.end());
-        if(on) choices.insert(choices.end(), extras.begin(), extras.end());
-        if(active >= static_cast<int>(choices.size())) active = 0;
-        relayout_in_place();
-        ::InvalidateRect(btn_more, nullptr, FALSE);
+    void picker::show_more_menu() {
+        // One submenu per browser with all its profiles, hidden ones included. A menu scrolls and
+        // takes the keyboard, so it stays usable with many profiles where tiles would not.
+        const int icon = ::GetSystemMetricsForDpi(SM_CXSMICON, dpi);
+        auto set_icon = [](HMENU m, UINT pos, HBITMAP bmp) {
+            if(!bmp) return;
+            MENUITEMINFOW mi{sizeof(mi)};
+            mi.fMask = MIIM_BITMAP;
+            mi.hbmpItem = bmp;   // cached premultiplied DIBs; the menu does not own them
+            ::SetMenuItemInfoW(m, pos, TRUE, &mi);
+        };
+
+        vector<profile_selection> items;
+        HMENU menu = ::CreatePopupMenu();
+        for(const browser& b : g_state.browsers) {
+            if(b.profiles.empty()) continue;
+            HMENU sub = ::CreatePopupMenu();
+            for(size_t i = 0; i < b.profiles.size(); i++) {
+                const browser_profile& p = b.profiles[i];
+                items.emplace_back(b, i);
+                wstring text = wide(b.get_best_display_name(p));
+                if(p.is_hidden) text += L"  (hidden)";
+                ::AppendMenuW(sub, MF_STRING, items.size(), text.c_str());
+                set_icon(sub, static_cast<UINT>(i), icons::profile_bitmap(b, p, icon, g_state.icon_overlay));
+            }
+            wstring text = wide(b.name);
+            if(b.is_hidden) text += L"  (hidden)";
+            ::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sub), text.c_str());
+            set_icon(menu, ::GetMenuItemCount(menu) - 1, icons::path_bitmap(b.get_best_icon_path(), icon, false));
+        }
+
+        RECT rc{};
+        ::GetWindowRect(btn_more, &rc);
+        const UINT picked = ::TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
+            rc.right, rc.bottom, 0, wnd, nullptr);
+        ::DestroyMenu(menu);   // destroys the submenus too
+        if(picked == 0 || picked > items.size()) return;
+        choices.push_back(items[picked - 1]);
+        choose(static_cast<int>(choices.size()) - 1);
     }
 
     void picker::fill_rule_value() {
@@ -551,7 +569,6 @@ namespace bt::ui {
         done_fn d = std::move(done);
         done = nullptr;
         choices.clear();
-        extras.clear();
         const click_payload final_cp = cp;
         ::PostMessageW(wnd, WM_APP_PARK, 0, 0);
         if(d) d(choice, final_cp, rule);
@@ -572,7 +589,7 @@ namespace bt::ui {
                 set_remember(!remember, true);
                 break;
             case ID_MORE:
-                set_show_all(!show_all);
+                show_more_menu();
                 break;
             case ID_COPY:
                 set_clipboard_text(wnd, get_text(url_edit));
@@ -605,7 +622,7 @@ namespace bt::ui {
         HDC hdc = di.hDC;
         RECT rc = di.rcItem;
         bool pressed = di.itemState & ODS_SELECTED;
-        bool on = (di.CtlID == ID_RULE && remember) || (di.CtlID == ID_MORE && show_all);
+        bool on = di.CtlID == ID_RULE && remember;
         COLORREF bg = on ? p.toggle_on : (pressed ? p.active : p.bg);
         ::FillRect(hdc, &rc, cached_brush(bg));
 
@@ -697,10 +714,9 @@ namespace bt::ui {
         for(int i = 0; i < n; i++) {
             const RECT r = tile_rect(i);
             const profile_selection& c = choices[i];
-            const bool hidden = i >= static_cast<int>(base_count);
 
             HBITMAP bmp = icons::profile_bitmap(c.b(), c.p(), icon_px, g_state.icon_overlay);
-            icons::draw(hdc, bmp, r.left + (tile - icon_px) / 2, r.top + margin, hidden ? HIDDEN_ALPHA : 255);
+            icons::draw(hdc, bmp, r.left + (tile - icon_px) / 2, r.top + margin);
 
             if(ps.show_key_hints && i < 10) {
                 wstring key = to_wstring((i + 1) % 10);
@@ -739,7 +755,7 @@ namespace bt::ui {
                 RECT l1{r.left + margin / 4, top, r.right - margin / 4, top + label_h};
                 RECT l2{l1.left, l1.bottom, l1.right, l1.bottom + label_h};
                 const UINT flags = DT_CENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX;
-                ::SetTextColor(hdc, hidden ? pal.dim : pal.text);
+                ::SetTextColor(hdc, pal.text);
                 wstring w1 = wide(line1), w2 = wide(line2);
                 ::DrawTextW(hdc, w1.c_str(), -1, &l1, flags);
                 ::SetTextColor(hdc, pal.dim);
@@ -931,8 +947,8 @@ namespace bt::ui {
                     case 'R':
                         set_remember(!remember, true);
                         return 0;
-                    case 'H':
-                        set_show_all(!show_all);
+                    case 'M':
+                        show_more_menu();
                         return 0;
                     default:
                         break;
